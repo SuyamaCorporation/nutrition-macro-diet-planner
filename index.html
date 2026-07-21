@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>栄養素 マクロ 食事 プランナー</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+<div class="max-w-5xl mx-auto px-4 py-6">
+  <h1 class="text-2xl font-bold mb-2 text-green-400">栄養素 マクロ 食事 プランナー</h1>
+  <p class="text-gray-400 text-sm mb-6">Harris-Benedict式でTDEEを計算し、PFCバランスと食事プランを管理します</p>
+
+  <!-- Step 1: Body stats -->
+  <div class="bg-gray-900 rounded-xl p-5 mb-4">
+    <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-4">Step 1 — 基本情報</h2>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div>
+        <label class="text-xs text-gray-400 mb-1 block" for="weight">体重 (kg)</label>
+        <input id="weight" type="number" min="30" max="200" value="65" aria-label="体重kg"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500"/>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 mb-1 block" for="height">身長 (cm)</label>
+        <input id="height" type="number" min="100" max="250" value="170" aria-label="身長cm"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500"/>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 mb-1 block" for="age">年齢</label>
+        <input id="age" type="number" min="15" max="90" value="30" aria-label="年齢"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500"/>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 mb-1 block" for="gender">性別</label>
+        <select id="gender" aria-label="性別"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500">
+          <option value="male">男性</option>
+          <option value="female">女性</option>
+        </select>
+      </div>
+    </div>
+    <div class="mt-3">
+      <label class="text-xs text-gray-400 mb-1 block" for="activity">活動レベル</label>
+      <select id="activity" aria-label="活動レベル"
+        class="w-full md:w-auto bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-green-500">
+        <option value="1.2">座り仕事が多い（ほぼ運動なし）</option>
+        <option value="1.375">軽い運動（週1-3回）</option>
+        <option value="1.55" selected>適度な運動（週3-5回）</option>
+        <option value="1.725">ハードな運動（週6-7回）</option>
+        <option value="1.9">アスリート・肉体労働</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Step 2: Goal -->
+  <div class="bg-gray-900 rounded-xl p-5 mb-4">
+    <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">Step 2 — 目標</h2>
+    <div class="flex flex-wrap gap-2">
+      <button data-goal="maintain" aria-pressed="false"
+        class="goal-btn px-4 py-2 rounded-lg text-sm border border-gray-700 bg-gray-800 hover:border-green-500 transition">維持</button>
+      <button data-goal="cut" aria-pressed="false"
+        class="goal-btn px-4 py-2 rounded-lg text-sm border border-gray-700 bg-gray-800 hover:border-green-500 transition">減量 (-500kcal)</button>
+      <button data-goal="bulk" aria-pressed="false"
+        class="goal-btn px-4 py-2 rounded-lg text-sm border border-gray-700 bg-gray-800 hover:border-green-500 transition">増量 (+300kcal)</button>
+    </div>
+    <div class="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+      <div class="bg-gray-800 rounded-lg p-3">
+        <div class="text-xs text-gray-400">基礎代謝 (BMR)</div>
+        <div id="bmr-val" class="text-xl font-bold text-white mt-1">—</div>
+        <div class="text-xs text-gray-500">kcal</div>
+      </div>
+      <div class="bg-gray-800 rounded-lg p-3">
+        <div class="text-xs text-gray-400">TDEE</div>
+        <div id="tdee-val" class="text-xl font-bold text-green-400 mt-1">—</div>
+        <div class="text-xs text-gray-500">kcal</div>
+      </div>
+      <div class="bg-gray-800 rounded-lg p-3">
+        <div class="text-xs text-gray-400">目標カロリー</div>
+        <div id="target-val" class="text-xl font-bold text-yellow-400 mt-1">—</div>
+        <div class="text-xs text-gray-500">kcal/日</div>
+      </div>
+      <div class="bg-gray-800 rounded-lg p-3">
+        <div class="text-xs text-gray-400">想定体重変化</div>
+        <div id="change-val" class="text-sm font-bold text-blue-400 mt-1">—</div>
+        <div class="text-xs text-gray-500">kg/月</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: PFC sliders -->
+  <div class="bg-gray-900 rounded-xl p-5 mb-4">
+    <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">Step 3 — PFCバランス</h2>
+    <div class="space-y-3">
+      <div class="flex items-center gap-3">
+        <label class="text-xs text-red-400 w-16 shrink-0">タンパク質</label>
+        <input type="range" id="prot-pct" min="10" max="60" value="30" aria-label="タンパク質比率" class="flex-1 accent-red-400"/>
+        <span id="prot-pct-val" class="text-xs w-8 text-right text-red-400">30%</span>
+        <span id="prot-g" class="text-xs w-16 text-right text-gray-400"></span>
+      </div>
+      <div class="flex items-center gap-3">
+        <label class="text-xs text-yellow-400 w-16 shrink-0">脂質</label>
+        <input type="range" id="fat-pct" min="10" max="60" value="25" aria-label="脂質比率" class="flex-1 accent-yellow-400"/>
+        <span id="fat-pct-val" class="text-xs w-8 text-right text-yellow-400">25%</span>
+        <span id="fat-g" class="text-xs w-16 text-right text-gray-400"></span>
+      </div>
+      <div class="flex items-center gap-3">
+        <label class="text-xs text-blue-400 w-16 shrink-0">炭水化物</label>
+        <input type="range" id="carb-pct" min="10" max="60" value="45" aria-label="炭水化物比率" class="flex-1 accent-blue-400"/>
+        <span id="carb-pct-val" class="text-xs w-8 text-right text-blue-400">45%</span>
+        <span id="carb-g" class="text-xs w-16 text-right text-gray-400"></span>
+      </div>
+      <div id="pfc-sum-warn" class="text-xs text-orange-400 hidden">合計が100%になるよう調整してください（現在: <span id="pfc-sum">100</span>%）</div>
+    </div>
+  </div>
+
+  <!-- Step 4: Food panel + Meal plan -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="bg-gray-900 rounded-xl p-5">
+      <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">食材データベース（100g当たり）</h2>
+      <div class="overflow-y-auto max-h-80">
+        <table class="w-full text-xs" aria-label="食材一覧">
+          <thead class="text-gray-400 sticky top-0 bg-gray-900">
+            <tr><th class="text-left pb-2">食材</th><th class="text-right pb-2">kcal</th><th class="text-right pb-2">P</th><th class="text-right pb-2">F</th><th class="text-right pb-2">C</th><th class="pb-2"></th></tr>
+          </thead>
+          <tbody id="food-db"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="bg-gray-900 rounded-xl p-5">
+      <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">本日の食事プラン</h2>
+      <div id="meal-plan" class="space-y-1 mb-3 text-sm min-h-[80px]">
+        <p class="text-gray-500 text-xs">左の食材リストから追加してください</p>
+      </div>
+      <div class="border-t border-gray-700 pt-3 space-y-2">
+        <div class="flex justify-between text-xs"><span class="text-gray-400">カロリー</span><span id="total-kcal" class="text-white">0 kcal</span></div>
+        <div class="flex justify-between text-xs"><span class="text-red-400">タンパク質</span><span id="total-prot" class="text-white">0g</span></div>
+        <div class="flex justify-between text-xs"><span class="text-yellow-400">脂質</span><span id="total-fat" class="text-white">0g</span></div>
+        <div class="flex justify-between text-xs"><span class="text-blue-400">炭水化物</span><span id="total-carb" class="text-white">0g</span></div>
+      </div>
+      <div class="mt-3 space-y-1">
+        <div class="flex justify-between text-xs text-gray-400 mb-1"><span>目標達成率</span></div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs w-20 text-white">カロリー</span>
+          <div class="flex-1 bg-gray-700 rounded-full h-2"><div id="bar-kcal" class="bg-green-400 h-2 rounded-full transition-all" style="width:0%"></div></div>
+          <span id="pct-kcal" class="text-xs w-8 text-right">0%</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs w-20 text-white">タンパク質</span>
+          <div class="flex-1 bg-gray-700 rounded-full h-2"><div id="bar-prot" class="bg-red-400 h-2 rounded-full transition-all" style="width:0%"></div></div>
+          <span id="pct-prot" class="text-xs w-8 text-right">0%</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs w-20 text-white">脂質</span>
+          <div class="flex-1 bg-gray-700 rounded-full h-2"><div id="bar-fat" class="bg-yellow-400 h-2 rounded-full transition-all" style="width:0%"></div></div>
+          <span id="pct-fat" class="text-xs w-8 text-right">0%</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs w-20 text-white">炭水化物</span>
+          <div class="flex-1 bg-gray-700 rounded-full h-2"><div id="bar-carb" class="bg-blue-400 h-2 rounded-full transition-all" style="width:0%"></div></div>
+          <span id="pct-carb" class="text-xs w-8 text-right">0%</span>
+        </div>
+      </div>
+      <button id="clear-plan" aria-label="食事プランをクリア"
+        class="mt-3 w-full text-xs bg-gray-800 hover:bg-gray-700 rounded-lg py-2 transition">プランをリセット</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FOODS = [
+  { name: "白米（炊飯後）", kcal: 168, p: 2.5, f: 0.3, c: 37.1 },
+  { name: "鶏むね肉（皮なし）", kcal: 116, p: 24.4, f: 1.9, c: 0 },
+  { name: "豆腐（絹）", kcal: 56, p: 5.3, f: 3.0, c: 2.0 },
+  { name: "卵", kcal: 151, p: 12.3, f: 10.3, c: 0.3 },
+  { name: "サーモン", kcal: 208, p: 20.1, f: 13.4, c: 0.1 },
+  { name: "牛もも肉", kcal: 198, p: 21.3, f: 10.7, c: 0.5 },
+  { name: "納豆", kcal: 200, p: 16.5, f: 10.0, c: 12.1 },
+  { name: "玄米（炊飯後）", kcal: 165, p: 2.8, f: 1.0, c: 35.6 },
+  { name: "バナナ", kcal: 86, p: 1.1, f: 0.2, c: 22.5 },
+  { name: "りんご", kcal: 57, p: 0.1, f: 0.2, c: 15.5 },
+  { name: "牛乳（低脂肪）", kcal: 46, p: 3.8, f: 1.0, c: 5.5 },
+  { name: "ギリシャヨーグルト", kcal: 59, p: 10.3, f: 0.4, c: 3.6 },
+  { name: "ブロッコリー", kcal: 33, p: 3.6, f: 0.4, c: 5.2 },
+  { name: "ほうれん草", kcal: 23, p: 2.6, f: 0.5, c: 3.1 },
+  { name: "アボカド", kcal: 187, p: 2.5, f: 18.7, c: 0.9 },
+  { name: "オートミール（乾燥）", kcal: 380, p: 13.0, f: 7.0, c: 66.0 },
+  { name: "アーモンド", kcal: 587, p: 20.3, f: 51.8, c: 19.7 },
+  { name: "サツマイモ（蒸し）", kcal: 131, p: 1.2, f: 0.2, c: 31.9 },
+  { name: "マグロ（赤身）", kcal: 125, p: 26.4, f: 1.4, c: 0.1 },
+  { name: "プロテインパウダー", kcal: 380, p: 75.0, f: 5.0, c: 10.0 },
+];
+
+let goal = "maintain";
+let mealPlan = JSON.parse(localStorage.getItem("mealPlan_v1") || "[]");
+
+function calcBMR(w, h, a, g) {
+  if (g === "male") return 66.47 + 13.75 * w + 5.003 * h - 6.755 * a;
+  return 655.1 + 9.563 * w + 1.850 * h - 4.676 * a;
+}
+
+function getGoalOffset() {
+  return goal === "cut" ? -500 : goal === "bulk" ? 300 : 0;
+}
+
+function computeAll() {
+  const w = parseFloat(document.getElementById("weight").value) || 65;
+  const h = parseFloat(document.getElementById("height").value) || 170;
+  const a = parseFloat(document.getElementById("age").value) || 30;
+  const g = document.getElementById("gender").value;
+  const act = parseFloat(document.getElementById("activity").value);
+
+  const bmr = calcBMR(w, h, a, g);
+  const tdee = bmr * act;
+  const target = tdee + getGoalOffset();
+
+  document.getElementById("bmr-val").textContent = Math.round(bmr);
+  document.getElementById("tdee-val").textContent = Math.round(tdee);
+  document.getElementById("target-val").textContent = Math.round(target);
+  const diff = getGoalOffset();
+  const kgMonth = (diff * 30 / 7700).toFixed(1);
+  document.getElementById("change-val").textContent = (diff > 0 ? "+" : "") + kgMonth + " kg/月";
+
+  // PFC
+  const protPct = parseInt(document.getElementById("prot-pct").value);
+  const fatPct = parseInt(document.getElementById("fat-pct").value);
+  const carbPct = parseInt(document.getElementById("carb-pct").value);
+  const sum = protPct + fatPct + carbPct;
+  document.getElementById("prot-pct-val").textContent = protPct + "%";
+  document.getElementById("fat-pct-val").textContent = fatPct + "%";
+  document.getElementById("carb-pct-val").textContent = carbPct + "%";
+  document.getElementById("pfc-sum").textContent = sum;
+  if (sum !== 100) {
+    document.getElementById("pfc-sum-warn").classList.remove("hidden");
+  } else {
+    document.getElementById("pfc-sum-warn").classList.add("hidden");
+  }
+  document.getElementById("prot-g").textContent = `${Math.round(target * protPct / 100 / 4)}g`;
+  document.getElementById("fat-g").textContent = `${Math.round(target * fatPct / 100 / 9)}g`;
+  document.getElementById("carb-g").textContent = `${Math.round(target * carbPct / 100 / 4)}g`;
+
+  updateProgress(target, protPct, fatPct, carbPct);
+}
+
+function updateProgress(target, protPct, fatPct, carbPct) {
+  const totals = mealPlan.reduce((acc, item) => {
+    const f = FOODS[item.idx];
+    const mul = item.g / 100;
+    acc.kcal += f.kcal * mul;
+    acc.p += f.p * mul;
+    acc.f += f.f * mul;
+    acc.c += f.c * mul;
+    return acc;
+  }, { kcal: 0, p: 0, f: 0, c: 0 });
+
+  document.getElementById("total-kcal").textContent = Math.round(totals.kcal) + " kcal";
+  document.getElementById("total-prot").textContent = Math.round(totals.p) + "g";
+  document.getElementById("total-fat").textContent = Math.round(totals.f) + "g";
+  document.getElementById("total-carb").textContent = Math.round(totals.c) + "g";
+
+  function pct(val, tgt) { return Math.min(100, Math.round(val / tgt * 100)); }
+  const tgt_p = target * protPct / 100 / 4;
+  const tgt_f = target * fatPct / 100 / 9;
+  const tgt_c = target * carbPct / 100 / 4;
+
+  const pKcal = pct(totals.kcal, target || 2000);
+  document.getElementById("bar-kcal").style.width = pKcal + "%";
+  document.getElementById("pct-kcal").textContent = pKcal + "%";
+  const pProt = pct(totals.p, tgt_p || 1);
+  document.getElementById("bar-prot").style.width = pProt + "%";
+  document.getElementById("pct-prot").textContent = pProt + "%";
+  const pFat = pct(totals.f, tgt_f || 1);
+  document.getElementById("bar-fat").style.width = pFat + "%";
+  document.getElementById("pct-fat").textContent = pFat + "%";
+  const pCarb = pct(totals.c, tgt_c || 1);
+  document.getElementById("bar-carb").style.width = pCarb + "%";
+  document.getElementById("pct-carb").textContent = pCarb + "%";
+}
+
+function renderMealPlan() {
+  const el = document.getElementById("meal-plan");
+  el.textContent = "";
+  if (mealPlan.length === 0) {
+    const p = document.createElement("p");
+    p.className = "text-gray-500 text-xs";
+    p.textContent = "左の食材リストから追加してください";
+    el.appendChild(p);
+    return;
+  }
+  mealPlan.forEach((item, i) => {
+    const f = FOODS[item.idx];
+    const row = document.createElement("div");
+    row.className = "flex items-center gap-2 text-xs bg-gray-800 rounded-lg px-2 py-1";
+    const name = document.createElement("span");
+    name.className = "flex-1 text-gray-200";
+    name.textContent = f.name;
+    const gInput = document.createElement("input");
+    gInput.type = "number";
+    gInput.min = "10";
+    gInput.max = "500";
+    gInput.value = item.g;
+    gInput.className = "w-16 bg-gray-700 rounded px-1 py-0.5 text-right text-gray-200";
+    gInput.setAttribute("aria-label", f.name + "のグラム数");
+    gInput.addEventListener("change", () => {
+      mealPlan[i].g = parseInt(gInput.value) || 100;
+      saveMeal();
+      computeAll();
+    });
+    const gLabel = document.createElement("span");
+    gLabel.className = "text-gray-500";
+    gLabel.textContent = "g";
+    const del = document.createElement("button");
+    del.textContent = "×";
+    del.className = "text-gray-500 hover:text-red-400 ml-1";
+    del.setAttribute("aria-label", f.name + "を削除");
+    del.addEventListener("click", () => {
+      mealPlan.splice(i, 1);
+      saveMeal();
+      renderMealPlan();
+      computeAll();
+    });
+    row.appendChild(name);
+    row.appendChild(gInput);
+    row.appendChild(gLabel);
+    row.appendChild(del);
+    el.appendChild(row);
+  });
+}
+
+function saveMeal() {
+  localStorage.setItem("mealPlan_v1", JSON.stringify(mealPlan));
+}
+
+// Build food DB table
+const tbody = document.getElementById("food-db");
+FOODS.forEach((f, idx) => {
+  const tr = document.createElement("tr");
+  tr.className = "border-b border-gray-800 hover:bg-gray-800/50";
+  [f.name, f.kcal, f.p, f.f, f.c].forEach((val, vi) => {
+    const td = document.createElement("td");
+    td.className = vi === 0 ? "py-1 pr-2 text-gray-200" : "py-1 pr-2 text-right text-gray-400";
+    td.textContent = vi === 0 ? val : val.toString();
+    tr.appendChild(td);
+  });
+  const td = document.createElement("td");
+  const btn = document.createElement("button");
+  btn.textContent = "+";
+  btn.className = "text-green-400 hover:text-green-300 font-bold px-1";
+  btn.setAttribute("aria-label", f.name + "を追加");
+  btn.addEventListener("click", () => {
+    mealPlan.push({ idx, g: 100 });
+    saveMeal();
+    renderMealPlan();
+    computeAll();
+  });
+  td.appendChild(btn);
+  tr.appendChild(td);
+  tbody.appendChild(tr);
+});
+
+// Goal buttons
+document.querySelectorAll(".goal-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".goal-btn").forEach(b => {
+      b.classList.remove("bg-green-700", "border-green-500", "text-white");
+      b.setAttribute("aria-pressed", "false");
+    });
+    btn.classList.add("bg-green-700", "border-green-500", "text-white");
+    btn.setAttribute("aria-pressed", "true");
+    goal = btn.dataset.goal;
+    computeAll();
+  });
+});
+document.querySelector('[data-goal="maintain"]').click();
+
+["weight","height","age","gender","activity","prot-pct","fat-pct","carb-pct"].forEach(id => {
+  document.getElementById(id).addEventListener("input", computeAll);
+});
+
+document.getElementById("clear-plan").addEventListener("click", () => {
+  mealPlan = [];
+  saveMeal();
+  renderMealPlan();
+  computeAll();
+});
+
+renderMealPlan();
+computeAll();
+</script>
+</body>
+</html>
